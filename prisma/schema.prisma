@@ -1,0 +1,243 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+// ============ ENUMS ============
+
+enum GradeLevel {
+  GRADE_6
+  GRADE_7
+  GRADE_8
+  GRADE_9
+  GRADE_10
+  GRADE_11
+  GRADE_12
+  COLLEGE
+  ADULT
+}
+
+enum Curriculum {
+  COMMON_CORE
+  IB
+  AP
+  IGCSE
+  GENERAL
+}
+
+enum TopicStatus {
+  NOT_STARTED
+  LEARNING
+  REVIEWING
+  READY_FOR_MASTERY
+  MASTERED
+}
+
+enum ProblemType {
+  MULTIPLE_CHOICE
+  SHORT_ANSWER
+  WORKED_SOLUTION
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+// ============ USER MODELS ============
+
+model User {
+  id           String      @id @default(uuid())
+  email        String      @unique
+  passwordHash String?
+  name         String?
+  gradeLevel   GradeLevel?
+  curriculum   Curriculum?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  preferences    UserPreference?
+  topicProgress  UserTopicProgress[]
+  attempts       UserAttempt[]
+  reviewSessions ReviewSession[]
+  mastery        MasteryAssessment[]
+  chatMessages   ChatMessage[]
+}
+
+model UserPreference {
+  userId             String  @unique
+  emailNotifications Boolean @default(true)
+  pushNotifications  Boolean @default(true)
+  dailyGoal          Int     @default(5)
+  timezone           String  @default("UTC")
+  theme              String  @default("light")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============ TOPIC MODELS ============
+
+model Topic {
+  id              String      @id @default(uuid())
+  title           String
+  slug            String      @unique
+  description     String
+  contentMarkdown String      @db.Text
+  gradeLevel      GradeLevel
+  curriculum      Curriculum
+  prerequisites   Json        @default("[]")
+  relatedTopics   Json        @default("[]")
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  problems         PracticeProblem[]
+  userProgress     UserTopicProgress[]
+  reviewSessions   ReviewSession[]
+  mastery          MasteryAssessment[]
+  problemTemplates ProblemTemplate[]
+  chatMessages     ChatMessage[]
+
+  @@index([curriculum, gradeLevel])
+}
+
+// ============ LEARNING PROGRESS MODELS ============
+
+model UserTopicProgress {
+  id                 String      @id @default(uuid())
+  userId             String
+  topicId            String
+  status             TopicStatus @default(NOT_STARTED)
+  easinessFactor     Float       @default(2.5)
+  interval           Int         @default(0)
+  repetitionCount    Int         @default(0)
+  nextReviewDate     DateTime?
+  lastReviewDate     DateTime?
+  performanceHistory Json        @default("[]")
+  averagePerformance Float       @default(0)
+  totalAttempts      Int         @default(0)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([userId, nextReviewDate])
+  @@index([userId, status])
+}
+
+// ============ MASTERY ASSESSMENT ============
+
+model MasteryAssessment {
+  id           String   @id @default(uuid())
+  userId       String
+  topicId      String
+  problemCount Int
+  correctCount Int
+  performance  Float
+  passed       Boolean
+  completedAt  DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+}
+
+// ============ PRACTICE PROBLEM MODELS ============
+
+model PracticeProblem {
+  id             String      @id @default(uuid())
+  topicId        String
+  difficulty     Int         @default(2)
+  problemText    String      @db.Text
+  problemType    ProblemType @default(MULTIPLE_CHOICE)
+  solution       String      @db.Text
+  hintLevel1     String?
+  hintLevel2     String?
+  hintLevel3     String?
+  hintLevel4     String?
+  timesAttempted Int         @default(0)
+  timesCorrect   Int         @default(0)
+  createdAt      DateTime    @default(now())
+
+  topic    Topic         @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  attempts UserAttempt[]
+}
+
+model UserAttempt {
+  id               String   @id @default(uuid())
+  userId           String
+  problemId        String
+  userResponse     String
+  isCorrect        Boolean
+  attemptNumber    Int
+  timeSpentSeconds Int
+  hintsUsed        Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem PracticeProblem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// ============ REVIEW SESSION MODELS ============
+
+model ReviewSession {
+  id                 String    @id @default(uuid())
+  userId             String
+  topicId            String
+  problemIds         Json      @default("[]")
+  interleavedTopicIds Json     @default("[]")
+  totalProblems      Int
+  correctCount       Int
+  performance        Float
+  completedAt        DateTime?
+  createdAt          DateTime  @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+}
+
+// ============ PROBLEM TEMPLATE ============
+
+model ProblemTemplate {
+  id               String   @id @default(uuid())
+  topicId          String
+  templateText     String   @db.Text
+  variableRanges   Json
+  solutionTemplate String   @db.Text
+  difficulty       Int      @default(2)
+  createdAt        DateTime @default(now())
+
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+}
+
+// ============ CHAT MODELS ============
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  userId    String
+  topicId   String
+  role      ChatRole
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+}
+
+// ============ LLM CACHE ============
+
+model LLMCache {
+  id         String   @id @default(uuid())
+  cacheKey   String   @unique
+  response   String   @db.Text
+  model      String
+  tokenCount Int
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+}
