@@ -36,7 +36,7 @@ export function sanitizeMathInput(input: string): string {
   const dangerous = ['\\input', '\\include', '\\write', '\\read', '\\openout', '\\closeout'];
   let sanitized = input;
   for (const cmd of dangerous) {
-    sanitized = sanitized.replace(new RegExp(cmd.replace('\\', '\\\\'), 'g'), '');
+    sanitized = sanitized.replace(new RegExp(cmd.replace(/\\/g, '\\\\'), 'g'), '');
   }
   return sanitized;
 }
