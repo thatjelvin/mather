@@ -3,7 +3,7 @@ import { AuthService } from '@/services/auth.service';
 import { z } from 'zod/v4';
 
 const signupSchema = z.object({
-  email: z.email(),
+  email: z.string().email(),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   name: z.string().optional(),
 });

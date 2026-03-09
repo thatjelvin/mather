@@ -102,7 +102,7 @@ export function DashboardView() {
                 key={topic.id}
                 className="bg-white p-3 rounded-lg border border-gray-100 flex items-center justify-between"
               >
-                <div>
+                <div className="flex items-center gap-2">
                   <span className="font-medium text-gray-800">{topic.topicTitle}</span>
                   <StatusBadge status={topic.status} />
                 </div>

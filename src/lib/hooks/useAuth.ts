@@ -54,7 +54,7 @@ export function useAuth() {
   }, [setUser]);
 
   const logout = useCallback(async () => {
-    await fetch('/api/auth/login', { method: 'DELETE' });
+    await fetch('/api/auth/logout', { method: 'DELETE' });
     clearUser();
     router.push('/login');
   }, [clearUser, router]);
