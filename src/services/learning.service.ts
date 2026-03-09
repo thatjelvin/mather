@@ -1,4 +1,5 @@
 import prisma from '@/lib/db';
+import type { TopicStatus } from '@/generated/prisma';
 import { calculateSM2, determineTopicStatus, getInitialSM2State } from '@/lib/algorithms/sm2';
 
 export class LearningService {
@@ -128,7 +129,7 @@ export class LearningService {
         performanceHistory: newHistory,
         averagePerformance: avgPerformance,
         totalAttempts: { increment: 1 },
-        status: newStatus,
+        status: newStatus as TopicStatus,
       },
     });
   }
